@@ -18,6 +18,7 @@ class GuildPlayer:
         self.previous: Track | None = None
         self.repeat = True
         self.original_queue: list[Track] = []
+        self.volume = 0.10
 
     def load_queue(self, tracks: list[Track]) -> None:
         self.queue.clear()
@@ -52,9 +53,12 @@ class GuildPlayer:
         self.previous = self.current
         self.current = playable_track
 
-        source = discord.FFmpegPCMAudio(
-            playable_track.audio_url,
-            **FFMPEG_OPTIONS,
+        source = discord.PCMVolumeTransformer(
+            discord.FFmpegPCMAudio(
+                playable_track.audio_url,
+                **FFMPEG_OPTIONS,
+            ),
+            volume=self.volume,
         )
 
         def after(_: Any) -> None:
@@ -66,9 +70,26 @@ class GuildPlayer:
             except Exception as error:
                 await ctx.channel.send(f"Playback error: `{error}`")
 
+        print(f"Bot output volume: {source.volume}")
         ctx.voice_client.play(source, after=after)
 
         await ctx.channel.send(f"Now playing: **{playable_track.title}**")
+
+    def set_volume(self, level: int, voice_client: Any | None = None) -> float:
+        volume_map = {
+            0: 0.00,
+            1: 0.10,
+            2: 0.20,
+            3: 0.50,
+        }
+
+        self.volume = volume_map.get(level, 0.10)
+
+        if voice_client and voice_client.source:
+            if isinstance(voice_client.source, discord.PCMVolumeTransformer):
+                voice_client.source.volume = self.volume
+
+        return self.volume
 
     def pause_or_resume(self, voice_client: Any) -> str:
         if voice_client.is_playing():

@@ -38,5 +38,5 @@ QUICK_PLAYLISTS = [
     PlaylistDefinition(
         name="Nighttime",
         url="https://open.spotify.com/playlist/4KMrd0y8F6ssr9ZawK7run?si=650fa7bcee1f49f4",
-    ),
+    )
 ]

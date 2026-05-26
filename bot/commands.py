@@ -120,6 +120,40 @@ def create_bot(config: Config) -> discord.Bot:
             await ctx.followup.send(f"Playlist error: `{error}`")
 
     @bot.slash_command(
+        name="volume",
+        description="Set bot music volume",
+        guild_ids=guild_ids,
+    )
+    async def volume(
+            ctx,
+            level: discord.Option(int,"Choose volume level",choices=[0, 1, 2, 3],),  # type: ignore
+    ):
+        if not await require_owner_or_admin(ctx):
+            return
+
+        if ctx.guild is None:
+            await ctx.respond(
+                "This command can only be used in a server.",
+                ephemeral=True,
+            )
+            return
+
+        player = music_manager.get_player(ctx.guild.id)
+
+        applied_volume = player.set_volume(
+            level,
+            ctx.voice_client,
+        )
+
+        percentage = int(applied_volume * 100)
+
+        await ctx.respond(
+            f"Volume set to **Level {level}** "
+            f"(**{percentage}%**)."
+        )
+
+
+    @bot.slash_command(
         name="quick",
         description="Quickly play a playlist in your current voice channel",
         guild_ids=guild_ids,
